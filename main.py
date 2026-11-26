@@ -1,27 +1,22 @@
+"""Thin entrypoint: load config, build the wired Application, start polling."""
+
 import logging
-import os
 
 from dotenv import load_dotenv
-from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
 
-load_dotenv()
+from bot import build_application
+from config import Config
 
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     level=logging.INFO,
 )
-logger = logging.getLogger(__name__)
-
-
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await update.message.reply_text("Hi! I'm alive.")
 
 
 def main() -> None:
-    token = os.environ["TG_BOT_TOKEN"]
-    app = Application.builder().token(token).build()
-    app.add_handler(CommandHandler("start", start))
+    load_dotenv()
+    config = Config.from_env()
+    app = build_application(config)
     app.run_polling()
 
 
