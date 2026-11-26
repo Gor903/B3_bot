@@ -59,14 +59,14 @@ class BybitClient:
         balances.sort(key=lambda b: b.usd_value, reverse=True)
         return balances[: self.config.max_coins]
 
-    async def get_4h_change(self, coin: str) -> PriceChange | None:
+    async def _get_change(self, coin: str, interval: str, limit: int) -> PriceChange | None:
         symbol = f"{coin}USDT"
         response = await asyncio.to_thread(
             self.session.get_kline,
             category="spot",
             symbol=symbol,
-            interval="15",
-            limit=17,
+            interval=interval,
+            limit=limit,
         )
 
         if response.get("retCode") != 0:
@@ -91,3 +91,9 @@ class BybitClient:
             pct=pct,
             series=series,
         )
+
+    async def get_4h_change(self, coin: str) -> PriceChange | None:
+        return await self._get_change(coin, interval="15", limit=17)
+
+    async def get_7d_change(self, coin: str) -> PriceChange | None:
+        return await self._get_change(coin, interval="D", limit=8)

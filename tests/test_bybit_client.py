@@ -207,6 +207,59 @@ async def test_get_4h_change_returns_none_on_bad_retcode(mock_http):
     assert await client.get_4h_change("SHIB") is None
 
 
+async def test_get_7d_change_matches_fixture_math(mock_http):
+    mock_http.get_kline.return_value = KLINE_FIXTURE
+    client = BybitClient(make_config())
+
+    result = await client.get_7d_change("SHIB")
+
+    current = float(KLINE_FIXTURE["result"]["list"][0][4])
+    baseline = float(KLINE_FIXTURE["result"]["list"][-1][1])
+    expected_pct = (current - baseline) / baseline * 100
+
+    assert result == PriceChange(
+        coin="SHIB",
+        symbol="SHIBUSDT",
+        baseline=pytest.approx(baseline),
+        current=pytest.approx(current),
+        pct=pytest.approx(expected_pct),
+        series=result.series,
+    )
+
+
+async def test_get_7d_change_calls_kline_with_expected_args(mock_http):
+    mock_http.get_kline.return_value = KLINE_FIXTURE
+    client = BybitClient(make_config())
+
+    await client.get_7d_change("SHIB")
+
+    mock_http.get_kline.assert_called_once_with(
+        category="spot", symbol="SHIBUSDT", interval="D", limit=8
+    )
+
+
+async def test_get_7d_change_returns_none_on_empty_list(mock_http):
+    mock_http.get_kline.return_value = {
+        "retCode": 0,
+        "retMsg": "OK",
+        "result": {"list": []},
+    }
+    client = BybitClient(make_config())
+
+    assert await client.get_7d_change("NOPE") is None
+
+
+async def test_get_7d_change_returns_none_on_bad_retcode(mock_http):
+    mock_http.get_kline.return_value = {"retCode": 10001, "retMsg": "nope", "result": {}}
+    client = BybitClient(make_config())
+
+    assert await client.get_7d_change("SHIB") is None
+
+
+async def test_get_7d_change_is_awaitable_coroutine():
+    assert inspect.iscoroutinefunction(BybitClient.get_7d_change)
+
+
 def test_pct_change_helper():
     assert pct_change(100.0, 103.0) == pytest.approx(3.0)
     assert pct_change(100.0, 97.0) == pytest.approx(-3.0)
